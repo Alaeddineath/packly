@@ -720,6 +720,16 @@
     document.addEventListener('keydown', onKey);
 
     render();
+
+    // Work offline: cache the app once it has loaded.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        if (hadController) return;
+        var w = reg.installing || reg.waiting;
+        if (w) w.addEventListener('statechange', function () { if (w.state === 'activated') toast(t('offlineReady')); });
+      }).catch(function () {});
+    }
   }
 
   init();

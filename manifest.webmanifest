@@ -1,0 +1,14 @@
+{
+  "name": "Packly: packing lists",
+  "short_name": "Packly",
+  "description": "Tell Packly about your trip and it writes the packing list, with the right number of socks. Private and offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f3ec",
+  "theme_color": "#1f7a6c",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
