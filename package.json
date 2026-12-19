@@ -1,0 +1,11 @@
+{
+  "name": "packly",
+  "version": "1.0.0",
+  "description": "A packing list that writes itself from your trip, then keeps track as you pack. No account, no server, works offline.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "python3 -m http.server 8000"
+  }
+}
