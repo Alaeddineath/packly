@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Packly: packing lists that write themselves</title>
+  <meta name="description" content="Tell Packly about your trip and it writes the packing list, with the right number of socks. Private and offline.">
+  <meta name="theme-color" content="#1f7a6c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/maskable.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply the saved theme before the page paints, to avoid a flash.
+    try {
+      var p = JSON.parse(localStorage.getItem('packly.prefs') || '{}');
+      if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skipLink">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="#/" aria-label="Packly">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="9" y="14" width="30" height="27" rx="6" fill="currentColor"/>
+        <path d="M18 14v-4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4" fill="none" stroke="currentColor" stroke-width="3.5"/>
+        <path d="M17 27.5l5 5 9-10" fill="none" stroke="var(--on-accent)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-text"><strong>Packly</strong><small data-i18n="tagline">Pack without forgetting</small></span>
+    </a>
+    <div class="top-tools">
+      <label class="sr" for="lang" data-i18n="language">Language</label>
+      <select id="lang" class="lang-select"></select>
+      <button class="icon-btn" id="theme-btn" type="button" data-i18n-title="toggleTheme" data-i18n-aria="toggleTheme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="settings-btn" type="button" data-i18n-title="settings" data-i18n-aria="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="view-trips" class="view"></section>
+    <section id="view-trip" class="view" hidden></section>
+  </main>
+
+  <!-- New or edited trip -->
+  <dialog id="trip-dialog" class="sheet" aria-labelledby="trip-dialog-title">
+    <form id="trip-form" method="dialog" novalidate>
+      <header class="sheet-head">
+        <h2 id="trip-dialog-title"></h2>
+        <button class="icon-btn" type="button" data-close data-i18n-aria="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="sheet-body">
+        <div class="field-row">
+          <label class="field"><span data-i18n="tripName">Trip name</span><input name="name" maxlength="80" autocomplete="off" data-i18n-ph="tripNamePh"></label>
+          <label class="field"><span data-i18n="destination">Destination</span><input name="dest" maxlength="80" autocomplete="off" data-i18n-ph="destinationPh"></label>
+        </div>
+        <div class="field-row three">
+          <label class="field"><span data-i18n="from">From</span><input name="start" type="date" required></label>
+          <label class="field"><span data-i18n="to">To</span><input name="end" type="date" required></label>
+          <label class="field"><span data-i18n="people">People</span><input name="people" type="number" min="1" max="12" step="1" inputmode="numeric"></label>
+        </div>
+        <p class="form-error" id="date-error" role="alert" hidden></p>
+
+        <fieldset class="group">
+          <legend data-i18n="weather">Weather</legend>
+          <div class="segmented" id="climate-choices"></div>
+          <label class="switch"><input type="checkbox" name="rain"><span data-i18n="rain">Rain likely</span></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend data-i18n="gettingThere">Getting there</legend>
+          <div class="segmented" id="transport-choices"></div>
+          <label class="switch"><input type="checkbox" name="abroad"><span data-i18n="abroad">Going abroad</span></label>
+          <label class="switch"><input type="checkbox" name="laundry"><span data-i18n="laundry">I can do laundry there</span></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend data-i18n="plans">What you'll do</legend>
+          <div class="chips" id="activity-choices"></div>
+        </fieldset>
+      </div>
+      <footer class="sheet-foot">
+        <button class="btn danger ghost" type="button" id="delete-trip" data-i18n="deleteTrip" hidden>Delete trip</button>
+        <span class="preview" id="trip-preview" aria-live="polite"></span>
+        <button class="btn primary" type="submit" id="trip-submit"></button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
+    <div>
+      <header class="sheet-head">
+        <h2 id="settings-title" data-i18n="settings">Settings</h2>
+        <button class="icon-btn" type="button" data-close data-i18n-aria="close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="sheet-body">
+        <section class="setting">
+          <h3 data-i18n="alwaysPack">Always pack</h3>
+          <p class="hint" data-i18n="alwaysPackHint"></p>
+          <form id="mine-form" class="inline-add">
+            <input id="mine-name" maxlength="80" autocomplete="off" data-i18n-ph="alwaysPackPh" data-i18n-aria="alwaysPack">
+            <select id="mine-cat" data-i18n-aria="category"></select>
+            <button class="btn" type="submit" data-i18n="add">Add</button>
+          </form>
+          <label class="switch small" id="mine-current-wrap"><input type="checkbox" id="mine-current" checked><span data-i18n="addToCurrent">Also add to this trip</span></label>
+          <ul class="mine-list" id="mine-list"></ul>
+        </section>
+
+        <section class="setting">
+          <h3 data-i18n="bagLimits">Bag limits</h3>
+          <p class="hint" data-i18n="bagLimitsHint"></p>
+          <div class="field-row">
+            <label class="field"><span data-i18n="bag_hand">Hand luggage</span><span class="with-unit"><input id="limit-hand" type="number" min="1" max="99" step="0.5" inputmode="decimal"><b data-i18n="kg">kg</b></span></label>
+            <label class="field"><span data-i18n="bag_main">Main bag</span><span class="with-unit"><input id="limit-main" type="number" min="1" max="99" step="0.5" inputmode="decimal"><b data-i18n="kg">kg</b></span></label>
+          </div>
+        </section>
+
+        <section class="setting">
+          <h3 data-i18n="theme">Theme</h3>
+          <div class="segmented" id="theme-choices"></div>
+        </section>
+
+        <section class="setting">
+          <h3 data-i18n="backup">Backup</h3>
+          <div class="btn-row">
+            <button class="btn" type="button" id="export-btn" data-i18n="exportData">Save a backup</button>
+            <label class="btn file-btn"><span data-i18n="importData">Restore a backup</span><input type="file" id="import-file" accept="application/json,.json"></label>
+            <button class="btn danger ghost" type="button" id="erase-btn" data-i18n="eraseAll">Erase everything</button>
+          </div>
+          <p class="hint" data-i18n="privacy"></p>
+          <p class="hint" data-i18n="keys"></p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-action" hidden></button></div>
+
+  <script src="core.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

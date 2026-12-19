@@ -35,3 +35,25 @@ test('missing keys fall back to English, then to the key itself', () => {
   assert.equal(I.t('fr', 'no_such_key'), 'no_such_key');
   assert.equal(I.t('en', 'weightOf', { w: '3 kg', l: '7 kg' }), '3 kg of 7 kg');
 });
+
+test('every string the page asks for exists', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const C = require('../core.js');
+  const root = path.join(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const used = new Set();
+  for (const m of app.matchAll(/\bt\('([a-zA-Z_]+)'(?!\s*\+)/g)) used.add(m[1]);
+  for (const m of html.matchAll(/data-i18n(?:-title|-aria|-ph)?="(\w+)"/g)) used.add(m[1]);
+  C.CATEGORIES.forEach((c) => used.add('cat_' + c));
+  C.CLIMATES.forEach((c) => used.add('climate_' + c));
+  C.TRANSPORTS.forEach((c) => used.add('tr_' + c));
+  C.ACTIVITIES.forEach((a) => used.add('act_' + a));
+  C.BAGS.forEach((b) => used.add('bag_' + b));
+  ['all', 'todo', 'done'].forEach((f) => used.add('f_' + f));
+  ['cat', 'bag'].forEach((g) => used.add('g_' + g));
+  ['system', 'light', 'dark'].forEach((k) => used.add('theme_' + k));
+  const missing = [...used].filter((k) => !(k in en));
+  assert.deepEqual(missing, []);
+});
