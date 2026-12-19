@@ -39,6 +39,7 @@
   var prefs = Object.assign({ lang: guessLang(), theme: 'system', filter: 'all', group: 'cat', collapsed: [] }, loadJson(PREFS_KEY, {}));
   if (!I.LANGS[prefs.lang]) prefs.lang = 'en';
   if (!Array.isArray(prefs.collapsed)) prefs.collapsed = [];
+  var printing = false; // while printing, show every item with every group open
 
   function guessLang() {
     var l = (navigator.language || 'en').slice(0, 2).toLowerCase();
@@ -286,8 +287,9 @@
   function groupCard(g, trip) {
     var key = prefs.group + ':' + g.key;
     var done = g.items.filter(function (i) { return i.packed; }).length;
-    var shown = g.items.filter(function (i) { return prefs.filter === 'all' || (prefs.filter === 'todo' ? !i.packed : i.packed); });
-    var open = prefs.collapsed.indexOf(key) === -1;
+    var filter = printing ? 'all' : prefs.filter;
+    var shown = g.items.filter(function (i) { return filter === 'all' || (filter === 'todo' ? !i.packed : i.packed); });
+    var open = printing || prefs.collapsed.indexOf(key) === -1;
     var isLeave = prefs.group === 'cat' ? g.key === 'leave' : !g.key;
     var body = shown.length
       ? '<ul class="items">' + shown.map(function (i) { return itemRow(i, trip); }).join('') + '</ul>'
@@ -383,7 +385,7 @@
     } else if (act === 'share') {
       shareTrip(findTrip(currentTripId()));
     } else if (act === 'print') {
-      window.print();
+      printTrip();
     } else if (act === 'duplicate') {
       var src = findTrip(currentTripId());
       var copy = JSON.parse(JSON.stringify(src));
@@ -401,6 +403,14 @@
       toast(t('repacked'), t('undo'), undoTo(b));
     }
   }
+
+  function printTrip() {
+    beforePrint();
+    window.print();
+    afterPrint();
+  }
+  function beforePrint() { if (!printing && currentTripId()) { printing = true; render(); } }
+  function afterPrint() { if (printing) { printing = false; render(); } }
 
   function setPacked(itemId, packed) {
     var wasDone = C.progress(findTrip(currentTripId()).items);
@@ -718,6 +728,8 @@
     window.addEventListener('storage', function (e) { if (e.key === DATA_KEY) { data = C.sanitize(loadJson(DATA_KEY, null)); render(); } });
     if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('beforeprint', beforePrint);
+    window.addEventListener('afterprint', afterPrint);
 
     render();
 

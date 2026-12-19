@@ -273,3 +273,28 @@ dialog.sheet > form, dialog.sheet > div { display: flex; flex-direction: column;
   .sheet-foot .btn.primary { margin-inline-start: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Print: a clean paper checklist in two columns */
+@media print {
+  :root { --bg: #fff; --surface: #fff; --surface-2: #fff; --text: #000; --muted: #444; --line: #bbb; --shadow: none; color-scheme: light; }
+  body { font-size: 11pt; }
+  .top, .skip, .trip-actions, .back, .toolbar, .add-form, .restore, .summary .panel:last-child, .qty button, .bag-btn, .del-btn, .toast, .chev, dialog { display: none !important; }
+  main { max-width: none; padding: 0; }
+  .summary { display: block; margin: 8pt 0; }
+  .panel { border: 0; padding: 0; }
+  .ring { display: none; }
+  .groups { display: block; columns: 2; column-gap: 24pt; }
+  .group-card { break-inside: avoid; border: 0; border-radius: 0; margin-bottom: 10pt; }
+  .group-card > summary { padding: 0 0 4pt; border-bottom: 1px solid #000; }
+  .group-icon { display: none; }
+  .items { padding: 0; }
+  .item { min-height: 0; padding: 2pt 0; break-inside: avoid; }
+  .check input { width: 12pt; height: 12pt; border: 1.2pt solid #000; border-radius: 2pt; }
+  .check, .check svg { width: 12pt; height: 12pt; }
+  .check svg { inset: 0; color: #000; }
+  .check input:checked { background: #fff; }
+  .qty { border: 0; }
+  .qty output::before { content: "× "; font-weight: 400; }
+  .item.packed .item-name { text-decoration: none; color: #000; }
+  .tag { border: 1px solid #999; }
+}
